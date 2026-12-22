@@ -1,0 +1,26 @@
+name: Landing zone validation
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -v
+      - run: python -m tools.validate_inventory examples/estate.json
+  terraform:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        root: [governance, connectivity, management]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform -chdir=${{ matrix.root }} init -backend=false
+      - run: terraform -chdir=${{ matrix.root }} validate
