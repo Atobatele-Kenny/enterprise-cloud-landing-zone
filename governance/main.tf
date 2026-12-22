@@ -14,17 +14,12 @@ provider "azurerm" {
 variable "admin_subscription_id" { type = string }
 variable "parent_management_group_id" { type = string }
 variable "prefix" { type = string }
-variable "subscriptions" {
-  type = object({
-    connectivity = string
-    management = string
-    corp = string
-    online = string
-  })
-  validation {
-    condition = length(distinct(values(var.subscriptions))) == 4
-    error_message = "Use four distinct subscriptions."
-  }
+variable "inventory_path" {
+  type = string
+  default = "../examples/estate.json"
+}
+locals {
+  subscriptions = jsondecode(file("${path.root}/${var.inventory_path}")).subscriptions
 }
 variable "network_group_object_id" { type = string }
 variable "allowed_locations" {
@@ -54,7 +49,7 @@ resource "azurerm_management_group" "leaf" {
   parent_management_group_id = azurerm_management_group.branch[each.value].id
 }
 resource "azurerm_management_group_subscription_association" "estate" {
-  for_each = var.subscriptions
+  for_each = local.subscriptions
   management_group_id = azurerm_management_group.leaf[each.key].id
   subscription_id = "/subscriptions/${each.value}"
 }
@@ -86,7 +81,7 @@ resource "azurerm_management_group_policy_assignment" "locations" {
   })
 }
 resource "azurerm_role_assignment" "network" {
-  scope = "/subscriptions/${var.subscriptions.connectivity}"
+  scope = "/subscriptions/${local.subscriptions.connectivity}"
   role_definition_name = "Network Contributor"
   principal_id = var.network_group_object_id
 }
