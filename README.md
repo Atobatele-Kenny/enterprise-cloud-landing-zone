@@ -28,7 +28,7 @@ The Terraform governance root creates management groups, associates supplied sub
 - Existing subscriptions are explicit inputs; moving them changes inherited policy and access and requires approval.
 - Hub peering does not imply spoke-to-spoke transit. No firewall, gateway or transit routes are deployed.
 - Start location policy in audit mode, inspect impact, then explicitly opt into deny.
-- Address space and subscription ownership are checked offline before generating deployment inputs.
+- Address space and subscription ownership are checked offline against the same JSON inventory consumed by all three Terraform roots.
 
 See [architecture](docs/architecture.md), [governance](docs/governance.md), [networking](docs/networking.md), [operations](docs/operations.md) and [deployment](docs/deployment.md).
 
@@ -42,5 +42,7 @@ for root in governance connectivity management; do
   terraform -chdir=$root validate
 done
 ```
+
+All three roots default to the synthetic inventory. For a real plan, select the same reviewed inventory using inventory_path (relative to each root) and validate that exact file first. The four subscription roles are fixed; adding an archetype requires a deliberate Terraform change. Direct Terraform invocation does not automatically run the Python validator.
 
 This is a CAF-informed reference, not the official Azure Landing Zones implementation or a deployed enterprise estate. No live deployment, policy enforcement or traffic validation is claimed.
