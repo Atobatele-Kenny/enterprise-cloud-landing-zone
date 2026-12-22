@@ -6,4 +6,4 @@ Peering is bilateral and non-transitive. The hub is not a router merely because 
 
 The shared Blob private DNS zone is linked to all three VNets. Links alone do not create private endpoints or DNS records. Hybrid DNS would require conditional forwarding and resolver endpoints. A central zone reduces conflicting answers but also creates shared operational ownership.
 
-The offline inventory checks address overlap; Terraform uses matching fixed example CIDRs rather than generated inputs. Changes to either must be reconciled manually. The check does not discover existing networks or on-premises ranges.
+The offline validator and Terraform consume the same inventory file. Address changes therefore flow into the network configuration without copying CIDRs into HCL. The validator does not discover existing networks or on-premises ranges. Run it against the exact inventory selected for planning.
