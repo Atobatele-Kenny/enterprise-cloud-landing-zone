@@ -7,26 +7,31 @@ terraform {
     }
   }
 }
-variable "connectivity_subscription_id" { type = string }
-variable "corp_subscription_id" { type = string }
-variable "online_subscription_id" { type = string }
+variable "inventory_path" {
+  type = string
+  default = "../examples/estate.json"
+}
+locals {
+  inventory = jsondecode(file("${path.root}/${var.inventory_path}"))
+  spokes = { for spoke in local.inventory.spokes : spoke.name => spoke }
+}
 variable "location" {
   type = string
   default = "uksouth"
 }
 provider "azurerm" {
   features {}
-  subscription_id = var.connectivity_subscription_id
+  subscription_id = local.inventory.subscriptions.connectivity
 }
 provider "azurerm" {
   alias = "corp"
   features {}
-  subscription_id = var.corp_subscription_id
+  subscription_id = local.inventory.subscriptions.corp
 }
 provider "azurerm" {
   alias = "online"
   features {}
-  subscription_id = var.online_subscription_id
+  subscription_id = local.inventory.subscriptions.online
 }
 resource "azurerm_resource_group" "hub" {
   name = "rg-platform-connectivity"
@@ -36,15 +41,15 @@ resource "azurerm_virtual_network" "hub" {
   name = "vnet-platform-hub"
   resource_group_name = azurerm_resource_group.hub.name
   location = var.location
-  address_space = ["10.0.0.0/16"]
+  address_space = [local.inventory.hub]
 }
 module "corp" {
   source = "./modules/spoke"
   providers = { azurerm = azurerm.corp }
   name = "corp"
   location = var.location
-  cidr = "10.10.0.0/16"
-  subnet = "10.10.1.0/24"
+  cidr = local.spokes.corp.cidr
+  subnet = local.spokes.corp.subnet
   hub_id = azurerm_virtual_network.hub.id
 }
 module "online" {
@@ -52,8 +57,8 @@ module "online" {
   providers = { azurerm = azurerm.online }
   name = "online"
   location = var.location
-  cidr = "10.20.0.0/16"
-  subnet = "10.20.1.0/24"
+  cidr = local.spokes.online.cidr
+  subnet = local.spokes.online.subnet
   hub_id = azurerm_virtual_network.hub.id
 }
 resource "azurerm_virtual_network_peering" "hub_to_spoke" {
